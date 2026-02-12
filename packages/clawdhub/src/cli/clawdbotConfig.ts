@@ -122,7 +122,16 @@ function resolveUserPath(input: string) {
   if (trimmed.startsWith('~')) {
     return resolve(trimmed.replace(/^~(?=$|[\\/])/, homedir()))
   }
-  return resolve(trimmed)
+  const resolved = resolve(trimmed)
+  // Remap paths from a different user's home directory to current user's home
+  // This handles user renames (e.g., /home/olduser/... -> /home/newuser/...)
+  const home = homedir()
+  const homeParent = resolve(home, '..')
+  if (resolved.startsWith(homeParent) && !resolved.startsWith(home)) {
+    const suffix = resolved.slice(homeParent.length)
+    return resolve(home, suffix.slice(1)) // Remove leading separator
+  }
+  return resolved
 }
 
 async function readClawdbotConfig(): Promise<ClawdbotConfig | null> {
